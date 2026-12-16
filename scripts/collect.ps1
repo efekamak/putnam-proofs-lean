@@ -16,7 +16,7 @@ Get-ChildItem $Runs -Directory | ForEach-Object {
   $p = $r.problem
   $src = Join-Path $_.FullName "$p.plan.lean"
   $dst = Join-Path $out "$p.lean"
-  $text = (Get-Content $src -Raw).TrimEnd() + "`n`n#print axioms $p`n"
+  $text = (Get-Content $src -Raw -Encoding UTF8).TrimEnd() + "`n`n#print axioms $p`n"
   [IO.File]::WriteAllText($dst, $text, (New-Object Text.UTF8Encoding $false))
   $n++
 }
@@ -24,3 +24,4 @@ Get-ChildItem $Runs -Directory | ForEach-Object {
 "Lines to look at before publishing (paths, tool names, notes):"
 Select-String -Path (Join-Path $out "*.lean") -Pattern 'unseen','C:\\','sorryfill','jev','TODO','sorry' -SimpleMatch |
   ForEach-Object { "  $($_.Filename):$($_.LineNumber): $($_.Line.Trim())" }
+

@@ -5,41 +5,41 @@ open scoped ENNReal
 open scoped EuclideanGeometry
 
 -- The answer below is PutnamBench's reference answer, given to the prover.
-noncomputable abbrev putnam_2024_a5_solution : Set â„ := {0}
+noncomputable abbrev putnam_2024_a5_solution : Set ℝ := {0}
 /--
 Consider a circle $\Omega$ with radius $9$ and center at the origin $(0, 0)$ and a disk $\Delta$ with radius $1$ and center at $(r, 0)$ where $0 \le r \le 8$. Two points $P$ and $Q$ are chosen independently and uniformly at random
 on $\Omega$. Which value(s) of $r$ minimize the probability that the chord $\overline{PQ}$ intersects $\Delta$?
 -/
 -- Point on the radius-9 circle at parameter `s`.
-noncomputable def circPt (s : â„) : EuclideanSpace â„ (Fin 2) :=
-  (WithLp.equiv 2 (Fin 2 â†’ â„)).symm ![9 * Real.cos (2 * Real.pi * s), 9 * Real.sin (2 * Real.pi * s)]
+noncomputable def circPt (s : ℝ) : EuclideanSpace ℝ (Fin 2) :=
+  (WithLp.equiv 2 (Fin 2 → ℝ)).symm ![9 * Real.cos (2 * Real.pi * s), 9 * Real.sin (2 * Real.pi * s)]
 
 -- Centre of the small disk.
-noncomputable def ctr (r : â„) : EuclideanSpace â„ (Fin 2) :=
-  (WithLp.equiv 2 (Fin 2 â†’ â„)).symm ![r, 0]
+noncomputable def ctr (r : ℝ) : EuclideanSpace ℝ (Fin 2) :=
+  (WithLp.equiv 2 (Fin 2 → ℝ)).symm ![r, 0]
 
 -- The explicit (trigonometric) event set.
-noncomputable def T (r : â„) : Set (â„ Ã— â„) :=
-  {p : â„ Ã— â„ | p.1 âˆˆ Set.Icc (0:â„) 1 âˆ§ p.2 âˆˆ Set.Icc (0:â„) 1 âˆ§
-    |r * Real.cos (Real.pi * (p.1 + p.2)) - 9 * Real.cos (Real.pi * (p.2 - p.1))| â‰¤ 1}
+noncomputable def T (r : ℝ) : Set (ℝ × ℝ) :=
+  {p : ℝ × ℝ | p.1 ∈ Set.Icc (0:ℝ) 1 ∧ p.2 ∈ Set.Icc (0:ℝ) 1 ∧
+    |r * Real.cos (Real.pi * (p.1 + p.2)) - 9 * Real.cos (Real.pi * (p.2 - p.1))| ≤ 1}
 
--- Line through two distinct circle points meets the unit sphere at (r,0) iff distance â‰¤ 1.
-lemma line_iff (r s t : â„) (hst : Real.sin (Real.pi * (t - s)) â‰  0) :
-    ((line[â„, circPt s, circPt t] : Set (EuclideanSpace â„ (Fin 2)))
-      âˆ© Metric.sphere (ctr r) 1 â‰  âˆ…) â†”
-    |r * Real.cos (Real.pi * (s + t)) - 9 * Real.cos (Real.pi * (t - s))| â‰¤ 1 := by
-  have key : âˆ€ x, x âˆˆ line[â„, circPt s, circPt t] â†”
-      âˆƒ c : â„, c â€¢ (circPt t - circPt s) = x - circPt s := by
+-- Line through two distinct circle points meets the unit sphere at (r,0) iff distance ≤ 1.
+lemma line_iff (r s t : ℝ) (hst : Real.sin (Real.pi * (t - s)) ≠ 0) :
+    ((line[ℝ, circPt s, circPt t] : Set (EuclideanSpace ℝ (Fin 2)))
+      ∩ Metric.sphere (ctr r) 1 ≠ ∅) ↔
+    |r * Real.cos (Real.pi * (s + t)) - 9 * Real.cos (Real.pi * (t - s))| ≤ 1 := by
+  have key : ∀ x, x ∈ line[ℝ, circPt s, circPt t] ↔
+      ∃ c : ℝ, c • (circPt t - circPt s) = x - circPt s := by
     intro x
-    rw [â† AffineSubspace.vsub_right_mem_direction_iff_mem
-      (left_mem_affineSpan_pair â„ (circPt s) (circPt t)), direction_affineSpan,
+    rw [← AffineSubspace.vsub_right_mem_direction_iff_mem
+      (left_mem_affineSpan_pair ℝ (circPt s) (circPt t)), direction_affineSpan,
       vectorSpan_pair_rev, Submodule.mem_span_singleton]
     simp only [vsub_eq_sub]
-  have hP0 : âˆ€ u, circPt u 0 = 9 * Real.cos (2 * Real.pi * u) := fun u => by simp [circPt]
-  have hP1 : âˆ€ u, circPt u 1 = 9 * Real.sin (2 * Real.pi * u) := fun u => by simp [circPt]
+  have hP0 : ∀ u, circPt u 0 = 9 * Real.cos (2 * Real.pi * u) := fun u => by simp [circPt]
+  have hP1 : ∀ u, circPt u 1 = 9 * Real.sin (2 * Real.pi * u) := fun u => by simp [circPt]
   have hC0 : ctr r 0 = r := by simp [ctr]
   have hC1 : ctr r 1 = 0 := by simp [ctr]
-  have hd : âˆ€ c : â„, dist (c â€¢ (circPt t - circPt s) + circPt s) (ctr r) ^ 2
+  have hd : ∀ c : ℝ, dist (c • (circPt t - circPt s) + circPt s) (ctr r) ^ 2
       = (9 * Real.cos (Real.pi * (t - s)) - r * Real.cos (Real.pi * (s + t))) ^ 2
         + (18 * c * Real.sin (Real.pi * (t - s)) - 9 * Real.sin (Real.pi * (t - s))
             + r * Real.sin (Real.pi * (s + t))) ^ 2 := by
@@ -53,67 +53,67 @@ lemma line_iff (r s t : â„) (hst : Real.sin (Real.pi * (t - s)) â‰  0) 
     linear_combination (81 * Real.cos (Real.pi * (t - s)) ^ 2
       + ((18 * c - 9) * Real.sin (Real.pi * (t - s))) ^ 2 - r ^ 2)
       * Real.sin_sq_add_cos_sq (Real.pi * (s + t))
-  rw [â† Set.nonempty_iff_ne_empty]
+  rw [← Set.nonempty_iff_ne_empty]
   constructor
-  Â· rintro âŸ¨x, hx, hxsâŸ©
-    obtain âŸ¨c, hcâŸ© := (key x).1 hx
-    have hx' : x = c â€¢ (circPt t - circPt s) + circPt s := by rw [hc]; abel
+  · rintro ⟨x, hx, hxs⟩
+    obtain ⟨c, hc⟩ := (key x).1 hx
+    have hx' : x = c • (circPt t - circPt s) + circPt s := by rw [hc]; abel
     have := hd c
-    rw [â† hx', Metric.mem_sphere.1 hxs] at this
+    rw [← hx', Metric.mem_sphere.1 hxs] at this
     have hsq := sq_nonneg (18 * c * Real.sin (Real.pi * (t - s)) - 9 * Real.sin (Real.pi * (t - s))
             + r * Real.sin (Real.pi * (s + t)))
     rw [abs_le]
     constructor <;> nlinarith
-  Â· intro h
+  · intro h
     rw [abs_le] at h
-    obtain âŸ¨h3, h4âŸ© := h
-    have h' : (9 * Real.cos (Real.pi * (t - s)) - r * Real.cos (Real.pi * (s + t))) ^ 2 â‰¤ 1 := by
+    obtain ⟨h3, h4⟩ := h
+    have h' : (9 * Real.cos (Real.pi * (t - s)) - r * Real.cos (Real.pi * (s + t))) ^ 2 ≤ 1 := by
       nlinarith
     have hw := Real.sq_sqrt (sub_nonneg.2 h')
     generalize Real.sqrt (1 - (9 * Real.cos (Real.pi * (t - s))
       - r * Real.cos (Real.pi * (s + t))) ^ 2) = w at hw
-    obtain âŸ¨c, hcâŸ© : âˆƒ c : â„, 18 * c * Real.sin (Real.pi * (t - s))
+    obtain ⟨c, hc⟩ : ∃ c : ℝ, 18 * c * Real.sin (Real.pi * (t - s))
         - 9 * Real.sin (Real.pi * (t - s)) + r * Real.sin (Real.pi * (s + t)) = w := by
-      refine âŸ¨(w + 9 * Real.sin (Real.pi * (t - s)) - r * Real.sin (Real.pi * (s + t)))
-        / (18 * Real.sin (Real.pi * (t - s))), ?_âŸ©
-      rw [show âˆ€ y : â„, 18 * (y / (18 * Real.sin (Real.pi * (t - s))))
+      refine ⟨(w + 9 * Real.sin (Real.pi * (t - s)) - r * Real.sin (Real.pi * (s + t)))
+        / (18 * Real.sin (Real.pi * (t - s))), ?_⟩
+      rw [show ∀ y : ℝ, 18 * (y / (18 * Real.sin (Real.pi * (t - s))))
         * Real.sin (Real.pi * (t - s)) = y from fun y => by field_simp]
       ring
-    refine âŸ¨c â€¢ (circPt t - circPt s) + circPt s, (key _).2 âŸ¨c, by abelâŸ©, ?_âŸ©
+    refine ⟨c • (circPt t - circPt s) + circPt s, (key _).2 ⟨c, by abel⟩, ?_⟩
     rw [Metric.mem_sphere]
     have := hd c
     rw [hc, hw] at this
-    have h0 := dist_nonneg (x := c â€¢ (circPt t - circPt s) + circPt s) (y := ctr r)
+    have h0 := dist_nonneg (x := c • (circPt t - circPt s) + circPt s) (y := ctr r)
     nlinarith
 lemma diag_null :
-    volume {p : â„ Ã— â„ | Real.sin (Real.pi * (p.2 - p.1)) = 0} = 0 := by
-  have h : {p : â„ Ã— â„ | Real.sin (Real.pi * (p.2 - p.1)) = 0} âŠ†
-      â‹ƒ n : â„¤, {p : â„ Ã— â„ | p.2 - p.1 = (n : â„)} := by
+    volume {p : ℝ × ℝ | Real.sin (Real.pi * (p.2 - p.1)) = 0} = 0 := by
+  have h : {p : ℝ × ℝ | Real.sin (Real.pi * (p.2 - p.1)) = 0} ⊆
+      ⋃ n : ℤ, {p : ℝ × ℝ | p.2 - p.1 = (n : ℝ)} := by
     intro p hp
     simp only [Set.mem_setOf_eq] at hp
-    obtain âŸ¨n, hnâŸ© := Real.sin_eq_zero_iff.mp hp
-    refine Set.mem_iUnion.mpr âŸ¨n, ?_âŸ©
+    obtain ⟨n, hn⟩ := Real.sin_eq_zero_iff.mp hp
+    refine Set.mem_iUnion.mpr ⟨n, ?_⟩
     simp only [Set.mem_setOf_eq]
-    have : Real.pi * (p.2 - p.1) = Real.pi * n := by rw [â† hn]; ring
-    exact mul_left_cancelâ‚€ Real.pi_ne_zero this
+    have : Real.pi * (p.2 - p.1) = Real.pi * n := by rw [← hn]; ring
+    exact mul_left_cancel₀ Real.pi_ne_zero this
   refine measure_mono_null h (measure_iUnion_null fun n => ?_)
-  have hm : MeasurableSet {p : â„ Ã— â„ | p.2 - p.1 = (n:â„)} :=
+  have hm : MeasurableSet {p : ℝ × ℝ | p.2 - p.1 = (n:ℝ)} :=
     measurableSet_eq_fun (measurable_snd.sub measurable_fst) measurable_const
   rw [Measure.volume_eq_prod, Measure.prod_apply hm]
-  have key : âˆ€ x : â„, volume (Prod.mk x â»Â¹' {p : â„ Ã— â„ | p.2 - p.1 = (n:â„)}) = 0 := by
+  have key : ∀ x : ℝ, volume (Prod.mk x ⁻¹' {p : ℝ × ℝ | p.2 - p.1 = (n:ℝ)}) = 0 := by
     intro x
-    have : Prod.mk x â»Â¹' {p : â„ Ã— â„ | p.2 - p.1 = (n:â„)} = {x + (n:â„)} := by
+    have : Prod.mk x ⁻¹' {p : ℝ × ℝ | p.2 - p.1 = (n:ℝ)} = {x + (n:ℝ)} := by
       ext y
       simp only [Set.mem_preimage, Set.mem_setOf_eq, Set.mem_singleton_iff]
       constructor <;> intro h <;> linarith
     rw [this]
     exact Real.volume_singleton
   exact (lintegral_congr key).trans lintegral_zero
-lemma vol_geom_eq (r : â„) :
-    volume {p : â„ Ã— â„ | p.1 âˆˆ Set.Icc (0:â„) 1 âˆ§ p.2 âˆˆ Set.Icc (0:â„) 1 âˆ§
-      ((line[â„, circPt p.1, circPt p.2] : Set (EuclideanSpace â„ (Fin 2)))
-        âˆ© Metric.sphere (ctr r) 1 â‰  âˆ…)} = volume (T r) := by
-  have h : âˆ€áµ p : â„ Ã— â„ âˆ‚volume, Â¬ Real.sin (Real.pi * (p.2 - p.1)) = 0 := by
+lemma vol_geom_eq (r : ℝ) :
+    volume {p : ℝ × ℝ | p.1 ∈ Set.Icc (0:ℝ) 1 ∧ p.2 ∈ Set.Icc (0:ℝ) 1 ∧
+      ((line[ℝ, circPt p.1, circPt p.2] : Set (EuclideanSpace ℝ (Fin 2)))
+        ∩ Metric.sphere (ctr r) 1 ≠ ∅)} = volume (T r) := by
+  have h : ∀ᵐ p : ℝ × ℝ ∂volume, ¬ Real.sin (Real.pi * (p.2 - p.1)) = 0 := by
     rw [ae_iff]
     simp only [not_not]
     exact diag_null
@@ -122,75 +122,75 @@ lemma vol_geom_eq (r : â„) :
   filter_upwards [h] with p hp
   simp only [T, Set.mem_setOf_eq]
   rw [line_iff r p.1 p.2 hp]
-noncomputable def FF (r s u : â„) : â„â‰¥0âˆ :=
-  if |r * Real.cos (Real.pi * (2*s+u)) - 9 * Real.cos (Real.pi * u)| â‰¤ 1 then 1 else 0
+noncomputable def FF (r s u : ℝ) : ℝ≥0∞ :=
+  if |r * Real.cos (Real.pi * (2*s+u)) - 9 * Real.cos (Real.pi * u)| ≤ 1 then 1 else 0
 
-noncomputable def GG (r s u : â„) : â„â‰¥0âˆ :=
-  if |r * Real.cos (2 * Real.pi * s) - 9 * Real.cos (Real.pi * u)| â‰¤ 1 then 1 else 0
+noncomputable def GG (r s u : ℝ) : ℝ≥0∞ :=
+  if |r * Real.cos (2 * Real.pi * s) - 9 * Real.cos (Real.pi * u)| ≤ 1 then 1 else 0
 
-noncomputable def HH (a : â„) : â„ :=
+noncomputable def HH (a : ℝ) : ℝ :=
   (Real.arccos ((a-1)/9) - Real.arccos ((a+1)/9))/Real.pi
 
-noncomputable def DD (x : â„) : â„ := Real.arcsin ((x+1)/9) - Real.arcsin ((x-1)/9)
+noncomputable def DD (x : ℝ) : ℝ := Real.arcsin ((x+1)/9) - Real.arcsin ((x-1)/9)
 
-lemma per_aux (f : â„ â†’ â„â‰¥0âˆ) (hf : Function.Periodic f 1) (b : â„) :
-    âˆ«â» x in Set.Icc (0:â„) 1, f (x + b) = âˆ«â» x in Set.Icc (0:â„) 1, f x := by
-  have tr : âˆ€ (g : â„ â†’ â„â‰¥0âˆ) (c a d : â„),
-      âˆ«â» x in Set.Ioc a d, g (x + c) = âˆ«â» x in Set.Ioc (a+c) (d+c), g x := by
+lemma per_aux (f : ℝ → ℝ≥0∞) (hf : Function.Periodic f 1) (b : ℝ) :
+    ∫⁻ x in Set.Icc (0:ℝ) 1, f (x + b) = ∫⁻ x in Set.Icc (0:ℝ) 1, f x := by
+  have tr : ∀ (g : ℝ → ℝ≥0∞) (c a d : ℝ),
+      ∫⁻ x in Set.Ioc a d, g (x + c) = ∫⁻ x in Set.Ioc (a+c) (d+c), g x := by
     intro g c a d
-    rw [â† lintegral_indicator measurableSet_Ioc, â† lintegral_indicator measurableSet_Ioc,
-      â† lintegral_add_right_eq_self ((Set.Ioc (a+c) (d+c)).indicator g) c]
+    rw [← lintegral_indicator measurableSet_Ioc, ← lintegral_indicator measurableSet_Ioc,
+      ← lintegral_add_right_eq_self ((Set.Ioc (a+c) (d+c)).indicator g) c]
     refine lintegral_congr fun t => ?_
-    by_cases h : t âˆˆ Set.Ioc a d
-    Â· have : t + c âˆˆ Set.Ioc (a+c) (d+c) := âŸ¨by linarith [h.1], by linarith [h.2]âŸ©
+    by_cases h : t ∈ Set.Ioc a d
+    · have : t + c ∈ Set.Ioc (a+c) (d+c) := ⟨by linarith [h.1], by linarith [h.2]⟩
       rw [Set.indicator_of_mem h, Set.indicator_of_mem this]
-    Â· have : t + c âˆ‰ Set.Ioc (a+c) (d+c) := fun h' => h âŸ¨by linarith [h'.1], by linarith [h'.2]âŸ©
+    · have : t + c ∉ Set.Ioc (a+c) (d+c) := fun h' => h ⟨by linarith [h'.1], by linarith [h'.2]⟩
       rw [Set.indicator_of_notMem h, Set.indicator_of_notMem this]
-  have split : âˆ€ (a c d : â„), a â‰¤ c â†’ c â‰¤ d â†’ âˆ«â» x in Set.Ioc a d, f x
-      = (âˆ«â» x in Set.Ioc a c, f x) + âˆ«â» x in Set.Ioc c d, f x := by
+  have split : ∀ (a c d : ℝ), a ≤ c → c ≤ d → ∫⁻ x in Set.Ioc a d, f x
+      = (∫⁻ x in Set.Ioc a c, f x) + ∫⁻ x in Set.Ioc c d, f x := by
     intro a c d h1 h2
     have hdis : Disjoint (Set.Ioc a c) (Set.Ioc c d) :=
       Set.disjoint_left.mpr fun x hx hx' => (not_lt.mpr hx.2) hx'.1
-    rw [â† Set.Ioc_union_Ioc_eq_Ioc h1 h2, lintegral_union measurableSet_Ioc hdis]
-  obtain âŸ¨c, c0, c1, hcâŸ© : âˆƒ c : â„, 0 â‰¤ c âˆ§ c â‰¤ 1 âˆ§ âˆ€ x, f (x + b) = f (x + c) := by
-    refine âŸ¨Int.fract b, Int.fract_nonneg b, (Int.fract_lt_one b).le, fun x => ?_âŸ©
-    have : x + b = (x + Int.fract b) + (âŒŠbâŒ‹ : â„) * 1 := by
+    rw [← Set.Ioc_union_Ioc_eq_Ioc h1 h2, lintegral_union measurableSet_Ioc hdis]
+  obtain ⟨c, c0, c1, hc⟩ : ∃ c : ℝ, 0 ≤ c ∧ c ≤ 1 ∧ ∀ x, f (x + b) = f (x + c) := by
+    refine ⟨Int.fract b, Int.fract_nonneg b, (Int.fract_lt_one b).le, fun x => ?_⟩
+    have : x + b = (x + Int.fract b) + (⌊b⌋ : ℝ) * 1 := by
       have := Int.fract_add_floor b
       linarith
     rw [this]
-    exact hf.int_mul âŒŠbâŒ‹ _
-  have hI : volume.restrict (Set.Icc (0:â„) 1) = volume.restrict (Set.Ioc (0:â„) 1) :=
+    exact hf.int_mul ⌊b⌋ _
+  have hI : volume.restrict (Set.Icc (0:ℝ) 1) = volume.restrict (Set.Ioc (0:ℝ) 1) :=
     Measure.restrict_congr_set Ioc_ae_eq_Icc.symm
-  have e1 : âˆ«â» x in Set.Ioc (1:â„) (c+1), f x = âˆ«â» x in Set.Ioc (0:â„) c, f x := by
+  have e1 : ∫⁻ x in Set.Ioc (1:ℝ) (c+1), f x = ∫⁻ x in Set.Ioc (0:ℝ) c, f x := by
     have := tr f 1 0 c
     rw [zero_add] at this
-    rw [â† this]
+    rw [← this]
     exact lintegral_congr fun x => hf x
   rw [hI, lintegral_congr hc, tr f c 0 1, zero_add, split c 1 (1+c) c1 (by linarith),
-    add_comm (1:â„) c, e1, split 0 c 1 c0 c1, add_comm]
+    add_comm (1:ℝ) c, e1, split 0 c 1 c0 c1, add_comm]
 
-lemma arccos_anti' (x y : â„) (h : x â‰¤ y) : Real.arccos y â‰¤ Real.arccos x := by
+lemma arccos_anti' (x y : ℝ) (h : x ≤ y) : Real.arccos y ≤ Real.arccos x := by
   simp only [Real.arccos]; linarith [Real.monotone_arcsin h]
 
-lemma inner_eq (a : â„) (ha : |a| â‰¤ 8) :
-    {u : â„ | |a - 9 * Real.cos (Real.pi * u)| â‰¤ 1} âˆ© Set.Icc 0 1
+lemma inner_eq (a : ℝ) (ha : |a| ≤ 8) :
+    {u : ℝ | |a - 9 * Real.cos (Real.pi * u)| ≤ 1} ∩ Set.Icc 0 1
       = Set.Icc (Real.arccos ((a+1)/9) / Real.pi) (Real.arccos ((a-1)/9) / Real.pi) := by
   have hpi := Real.pi_pos
-  obtain âŸ¨h1, h2âŸ© := abs_le.mp ha
+  obtain ⟨h1, h2⟩ := abs_le.mp ha
   ext u
-  simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_Icc, abs_le, div_le_iffâ‚€ hpi,
-    le_div_iffâ‚€ hpi]
+  simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_Icc, abs_le, div_le_iff₀ hpi,
+    le_div_iff₀ hpi]
   constructor
-  Â· rintro âŸ¨âŸ¨c1, c2âŸ©, u0, u1âŸ©
-    have hx0 : 0 â‰¤ u * Real.pi := mul_nonneg u0 hpi.le
-    have hx1 : u * Real.pi â‰¤ Real.pi := by nlinarith
+  · rintro ⟨⟨c1, c2⟩, u0, u1⟩
+    have hx0 : 0 ≤ u * Real.pi := mul_nonneg u0 hpi.le
+    have hx1 : u * Real.pi ≤ Real.pi := by nlinarith
     have e : Real.arccos (Real.cos (Real.pi * u)) = u * Real.pi := by
       rw [mul_comm Real.pi u]; exact Real.arccos_cos hx0 hx1
-    rw [â† e]
-    exact âŸ¨arccos_anti' _ _ (by linarith), arccos_anti' _ _ (by linarith)âŸ©
-  Â· rintro âŸ¨c1, c2âŸ©
-    have hx0 : 0 â‰¤ u * Real.pi := (Real.arccos_nonneg _).trans c1
-    have hx1 : u * Real.pi â‰¤ Real.pi := c2.trans (Real.arccos_le_pi _)
+    rw [← e]
+    exact ⟨arccos_anti' _ _ (by linarith), arccos_anti' _ _ (by linarith)⟩
+  · rintro ⟨c1, c2⟩
+    have hx0 : 0 ≤ u * Real.pi := (Real.arccos_nonneg _).trans c1
+    have hx1 : u * Real.pi ≤ Real.pi := c2.trans (Real.arccos_le_pi _)
     have k1 := Real.cos_le_cos_of_nonneg_of_le_pi (Real.arccos_nonneg _) hx1 c1
     have k2 := Real.cos_le_cos_of_nonneg_of_le_pi hx0 (Real.arccos_le_pi _) c2
     have m1 : Real.cos (Real.arccos ((a+1)/9)) = (a+1)/9 :=
@@ -199,11 +199,11 @@ lemma inner_eq (a : â„) (ha : |a| â‰¤ 8) :
       Real.cos_arccos (by linarith) (by linarith)
     rw [m1, mul_comm u Real.pi] at k1
     rw [m2, mul_comm u Real.pi] at k2
-    refine âŸ¨âŸ¨by linarith, by linarithâŸ©, ?_, ?_âŸ©
-    Â· by_contra hc
+    refine ⟨⟨by linarith, by linarith⟩, ?_, ?_⟩
+    · by_contra hc
       push_neg at hc
       nlinarith
-    Â· by_contra hc
+    · by_contra hc
       push_neg at hc
       nlinarith
 
@@ -212,19 +212,19 @@ lemma DD_mono : StrictMonoOn DD (Set.Icc 0 8) := by
   apply strictMonoOn_of_deriv_pos (convex_Icc 0 8) (by unfold DD; fun_prop)
   intro x hx
   rw [interior_Icc] at hx
-  obtain âŸ¨x0, x8âŸ© := hx
-  have n1 : (x+1)/9 â‰  -1 := by intro h; linarith
-  have n2 : (x+1)/9 â‰  1 := by intro h; linarith
-  have n3 : (x-1)/9 â‰  -1 := by intro h; linarith
-  have n4 : (x-1)/9 â‰  1 := by intro h; linarith
-  have b1 : HasDerivAt (fun y : â„ => (y+1)/9) (1/9) x :=
+  obtain ⟨x0, x8⟩ := hx
+  have n1 : (x+1)/9 ≠ -1 := by intro h; linarith
+  have n2 : (x+1)/9 ≠ 1 := by intro h; linarith
+  have n3 : (x-1)/9 ≠ -1 := by intro h; linarith
+  have n4 : (x-1)/9 ≠ 1 := by intro h; linarith
+  have b1 : HasDerivAt (fun y : ℝ => (y+1)/9) (1/9) x :=
     ((hasDerivAt_id x).add_const 1).div_const 9
-  have b2 : HasDerivAt (fun y : â„ => (y-1)/9) (1/9) x :=
+  have b2 : HasDerivAt (fun y : ℝ => (y-1)/9) (1/9) x :=
     ((hasDerivAt_id x).sub_const 1).div_const 9
   have a1 : HasDerivAt Real.arcsin (1/Real.sqrt (1-((x+1)/9)^2))
-      ((fun y : â„ => (y+1)/9) x) := Real.hasDerivAt_arcsin n1 n2
+      ((fun y : ℝ => (y+1)/9) x) := Real.hasDerivAt_arcsin n1 n2
   have a2 : HasDerivAt Real.arcsin (1/Real.sqrt (1-((x-1)/9)^2))
-      ((fun y : â„ => (y-1)/9) x) := Real.hasDerivAt_arcsin n3 n4
+      ((fun y : ℝ => (y-1)/9) x) := Real.hasDerivAt_arcsin n3 n4
   have c1 := a1.comp x b1
   have c2 := a2.comp x b2
   have d1 : HasDerivAt (fun x => Real.arcsin ((x+1)/9))
@@ -241,15 +241,15 @@ lemma DD_mono : StrictMonoOn DD (Set.Icc 0 8) := by
   have := one_div_lt_one_div_of_lt p q
   linarith
 
-lemma HH_lt (a : â„) (ha : |a| â‰¤ 8) (h0 : a â‰  0) : HH 0 < HH a := by
-  have hH : âˆ€ x, HH x = DD x / Real.pi := by
+lemma HH_lt (a : ℝ) (ha : |a| ≤ 8) (h0 : a ≠ 0) : HH 0 < HH a := by
+  have hH : ∀ x, HH x = DD x / Real.pi := by
     intro x
     simp only [HH, DD, Real.arccos]; ring
-  have key : DD 0 < DD |a| := DD_mono âŸ¨le_rfl, by norm_numâŸ© âŸ¨abs_nonneg a, haâŸ© (abs_pos.mpr h0)
+  have key : DD 0 < DD |a| := DD_mono ⟨le_rfl, by norm_num⟩ ⟨abs_nonneg a, ha⟩ (abs_pos.mpr h0)
   have ev : DD |a| = DD a := by
     rcases abs_choice a with h | h
-    Â· rw [h]
-    Â· rw [h]
+    · rw [h]
+    · rw [h]
       unfold DD
       rw [show (-a+1)/9 = -((a-1)/9) by ring, show (-a-1)/9 = -((a+1)/9) by ring,
         Real.arcsin_neg, Real.arcsin_neg]
@@ -262,63 +262,63 @@ lemma HH_cont : Continuous HH := by
   unfold HH
   exact Continuous.div_const (by fun_prop) _
 
-lemma HH_nonneg (a : â„) : 0 â‰¤ HH a := by
+lemma HH_nonneg (a : ℝ) : 0 ≤ HH a := by
   unfold HH
   apply div_nonneg _ Real.pi_pos.le
   linarith [arccos_anti' ((a-1)/9) ((a+1)/9) (by linarith)]
 
-lemma GG_int (r s : â„) (h : |r * Real.cos (2 * Real.pi * s)| â‰¤ 8) :
-    âˆ«â» u in Set.Icc (0:â„) 1, GG r s u = ENNReal.ofReal (HH (r * Real.cos (2 * Real.pi * s))) := by
-  have hS : MeasurableSet {u : â„ | |r * Real.cos (2 * Real.pi * s) - 9 * Real.cos (Real.pi * u)| â‰¤ 1} :=
+lemma GG_int (r s : ℝ) (h : |r * Real.cos (2 * Real.pi * s)| ≤ 8) :
+    ∫⁻ u in Set.Icc (0:ℝ) 1, GG r s u = ENNReal.ofReal (HH (r * Real.cos (2 * Real.pi * s))) := by
+  have hS : MeasurableSet {u : ℝ | |r * Real.cos (2 * Real.pi * s) - 9 * Real.cos (Real.pi * u)| ≤ 1} :=
     measurableSet_le (by fun_prop) measurable_const
-  have : GG r s = {u : â„ | |r * Real.cos (2 * Real.pi * s) - 9 * Real.cos (Real.pi * u)| â‰¤ 1}.indicator 1 := by
+  have : GG r s = {u : ℝ | |r * Real.cos (2 * Real.pi * s) - 9 * Real.cos (Real.pi * u)| ≤ 1}.indicator 1 := by
     ext u
     simp only [GG, Set.indicator_apply, Set.mem_setOf_eq, Pi.one_apply]
-  have hh : âˆ€ x : â„, HH x = Real.arccos ((x-1)/9) / Real.pi - Real.arccos ((x+1)/9) / Real.pi := by
+  have hh : ∀ x : ℝ, HH x = Real.arccos ((x-1)/9) / Real.pi - Real.arccos ((x+1)/9) / Real.pi := by
     intro x; unfold HH; ring
   rw [this, lintegral_indicator_one hS, Measure.restrict_apply hS, inner_eq _ h, Real.volume_Icc,
     hh]
 
-lemma cos_bound (r s : â„) (hr : |r| â‰¤ 8) : |r * Real.cos (2 * Real.pi * s)| â‰¤ 8 := by
+lemma cos_bound (r s : ℝ) (hr : |r| ≤ 8) : |r * Real.cos (2 * Real.pi * s)| ≤ 8 := by
   rw [abs_mul]
-  calc |r| * |Real.cos (2 * Real.pi * s)| â‰¤ |r| * 1 :=
+  calc |r| * |Real.cos (2 * Real.pi * s)| ≤ |r| * 1 :=
         mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (abs_nonneg _)
-    _ â‰¤ 8 := by rw [mul_one]; exact hr
+    _ ≤ 8 := by rw [mul_one]; exact hr
 
 set_option maxHeartbeats 2000000 in
-lemma vol_T_eq (r : â„) (hr : |r| â‰¤ 8) :
-    volume (T r) = ENNReal.ofReal (âˆ« s in (0:â„)..1, HH (r * Real.cos (2 * Real.pi * s))) := by
+lemma vol_T_eq (r : ℝ) (hr : |r| ≤ 8) :
+    volume (T r) = ENNReal.ofReal (∫ s in (0:ℝ)..1, HH (r * Real.cos (2 * Real.pi * s))) := by
   have hT : MeasurableSet (T r) := by
-    have : T r = (Prod.fst â»Â¹' Set.Icc (0:â„) 1) âˆ© ((Prod.snd â»Â¹' Set.Icc (0:â„) 1) âˆ©
-      {p : â„ Ã— â„ | |r * Real.cos (Real.pi * (p.1 + p.2)) - 9 * Real.cos (Real.pi * (p.2 - p.1))| â‰¤ 1}) := rfl
+    have : T r = (Prod.fst ⁻¹' Set.Icc (0:ℝ) 1) ∩ ((Prod.snd ⁻¹' Set.Icc (0:ℝ) 1) ∩
+      {p : ℝ × ℝ | |r * Real.cos (Real.pi * (p.1 + p.2)) - 9 * Real.cos (Real.pi * (p.2 - p.1))| ≤ 1}) := rfl
     rw [this]
     exact (measurable_fst measurableSet_Icc).inter ((measurable_snd measurableSet_Icc).inter
       (measurableSet_le (by fun_prop) measurable_const))
-  have h1 : volume (T r) = âˆ«â» s in Set.Icc (0:â„) 1, âˆ«â» t in Set.Icc (0:â„) 1, FF r s (t - s) := by
-    rw [Measure.volume_eq_prod, Measure.prod_apply hT, â† lintegral_indicator measurableSet_Icc]
+  have h1 : volume (T r) = ∫⁻ s in Set.Icc (0:ℝ) 1, ∫⁻ t in Set.Icc (0:ℝ) 1, FF r s (t - s) := by
+    rw [Measure.volume_eq_prod, Measure.prod_apply hT, ← lintegral_indicator measurableSet_Icc]
     refine lintegral_congr fun s => ?_
-    by_cases hs : s âˆˆ Set.Icc (0:â„) 1
-    Â· rw [Set.indicator_of_mem hs, â† lintegral_indicator measurableSet_Icc,
-        â† lintegral_indicator_one (measurable_prodMk_left hT)]
+    by_cases hs : s ∈ Set.Icc (0:ℝ) 1
+    · rw [Set.indicator_of_mem hs, ← lintegral_indicator measurableSet_Icc,
+        ← lintegral_indicator_one (measurable_prodMk_left hT)]
       refine lintegral_congr fun t => ?_
       have e : Real.pi * (2*s+(t-s)) = Real.pi * (s+t) := by ring
-      by_cases ht : t âˆˆ Set.Icc (0:â„) 1
-      Â· rw [Set.indicator_of_mem ht]
+      by_cases ht : t ∈ Set.Icc (0:ℝ) 1
+      · rw [Set.indicator_of_mem ht]
         unfold FF
         rw [e]
-        by_cases hc : |r * Real.cos (Real.pi * (s+t)) - 9 * Real.cos (Real.pi * (t-s))| â‰¤ 1
-        Â· rw [if_pos hc]
-          exact Set.indicator_of_mem (show t âˆˆ Prod.mk s â»Â¹' T r from âŸ¨hs, ht, hcâŸ©) _
-        Â· rw [if_neg hc]
+        by_cases hc : |r * Real.cos (Real.pi * (s+t)) - 9 * Real.cos (Real.pi * (t-s))| ≤ 1
+        · rw [if_pos hc]
+          exact Set.indicator_of_mem (show t ∈ Prod.mk s ⁻¹' T r from ⟨hs, ht, hc⟩) _
+        · rw [if_neg hc]
           exact Set.indicator_of_notMem
-            (show t âˆ‰ Prod.mk s â»Â¹' T r from fun h => hc h.2.2) _
-      Â· rw [Set.indicator_of_notMem ht]
+            (show t ∉ Prod.mk s ⁻¹' T r from fun h => hc h.2.2) _
+      · rw [Set.indicator_of_notMem ht]
         exact Set.indicator_of_notMem
-          (show t âˆ‰ Prod.mk s â»Â¹' T r from fun h => ht h.2.1) _
-    Â· rw [Set.indicator_of_notMem hs]
-      have : Prod.mk s â»Â¹' T r = âˆ… := Set.eq_empty_of_forall_notMem fun t h => hs h.1
+          (show t ∉ Prod.mk s ⁻¹' T r from fun h => ht h.2.1) _
+    · rw [Set.indicator_of_notMem hs]
+      have : Prod.mk s ⁻¹' T r = ∅ := Set.eq_empty_of_forall_notMem fun t h => hs h.1
       rw [this, measure_empty]
-  have h2 : âˆ€ s, âˆ«â» t in Set.Icc (0:â„) 1, FF r s (t - s) = âˆ«â» u in Set.Icc (0:â„) 1, FF r s u := by
+  have h2 : ∀ s, ∫⁻ t in Set.Icc (0:ℝ) 1, FF r s (t - s) = ∫⁻ u in Set.Icc (0:ℝ) 1, FF r s u := by
     intro s
     have hper : Function.Periodic (FF r s) 1 := by
       intro u
@@ -339,7 +339,7 @@ lemma vol_T_eq (r : â„) (hr : |r| â‰¤ 8) :
     unfold Function.uncurry GG
     exact Measurable.ite (measurableSet_le (by fun_prop) measurable_const)
       measurable_const measurable_const
-  have h4 : âˆ€ u, âˆ«â» s in Set.Icc (0:â„) 1, FF r s u = âˆ«â» s in Set.Icc (0:â„) 1, GG r s u := by
+  have h4 : ∀ u, ∫⁻ s in Set.Icc (0:ℝ) 1, FF r s u = ∫⁻ s in Set.Icc (0:ℝ) 1, GG r s u := by
     intro u
     have hper : Function.Periodic (fun s => GG r s u) 1 := by
       intro s
@@ -352,79 +352,79 @@ lemma vol_T_eq (r : â„) (hr : |r| â‰¤ 8) :
     unfold FF GG
     rw [e]
   rw [h1, lintegral_congr h2, lintegral_lintegral_swap mF.aemeasurable, lintegral_congr h4,
-    â† lintegral_lintegral_swap mG.aemeasurable,
+    ← lintegral_lintegral_swap mG.aemeasurable,
     lintegral_congr fun s => GG_int r s (cos_bound r s hr)]
   have hc : Continuous (fun s => HH (r * Real.cos (2 * Real.pi * s))) :=
     HH_cont.comp (by fun_prop)
-  have hi : IntegrableOn (fun s => HH (r * Real.cos (2 * Real.pi * s))) (Set.Icc (0:â„) 1) :=
+  have hi : IntegrableOn (fun s => HH (r * Real.cos (2 * Real.pi * s))) (Set.Icc (0:ℝ) 1) :=
     hc.integrableOn_Icc
-  rw [â† ofReal_integral_eq_lintegral_ofReal hi
+  rw [← ofReal_integral_eq_lintegral_ofReal hi
     (Filter.Eventually.of_forall fun s => HH_nonneg _),
     intervalIntegral.integral_of_le zero_le_one, integral_Icc_eq_integral_Ioc]
 
-lemma vol_T_strict (r : â„) (hr : r âˆˆ Set.Ioc (0 : â„) 8) :
+lemma vol_T_strict (r : ℝ) (hr : r ∈ Set.Ioc (0 : ℝ) 8) :
     volume (T 0) < volume (T r) := by
-  obtain âŸ¨r0, r8âŸ© := hr
-  have hr' : |r| â‰¤ 8 := by rw [abs_of_pos r0]; exact r8
+  obtain ⟨r0, r8⟩ := hr
+  have hr' : |r| ≤ 8 := by rw [abs_of_pos r0]; exact r8
   rw [vol_T_eq 0 (by norm_num), vol_T_eq r hr']
   refine (ENNReal.ofReal_lt_ofReal_iff_of_nonneg
     (intervalIntegral.integral_nonneg zero_le_one
       fun s _ => HH_nonneg (0 * Real.cos (2 * Real.pi * s)))).mpr ?_
-  have hc : âˆ€ r' : â„, Continuous (fun s => HH (r' * Real.cos (2 * Real.pi * s))) :=
+  have hc : ∀ r' : ℝ, Continuous (fun s => HH (r' * Real.cos (2 * Real.pi * s))) :=
     fun r' => HH_cont.comp (by fun_prop)
   apply intervalIntegral.integral_lt_integral_of_continuousOn_of_le_of_exists_lt zero_lt_one
     (hc 0).continuousOn (hc r).continuousOn
-  Â· intro s _
-    show HH (0 * Real.cos (2 * Real.pi * s)) â‰¤ HH (r * Real.cos (2 * Real.pi * s))
+  · intro s _
+    show HH (0 * Real.cos (2 * Real.pi * s)) ≤ HH (r * Real.cos (2 * Real.pi * s))
     rw [zero_mul]
     by_cases h : r * Real.cos (2 * Real.pi * s) = 0
-    Â· rw [h]
-    Â· exact (HH_lt _ (cos_bound r s hr') h).le
-  Â· refine âŸ¨0, âŸ¨le_rfl, zero_le_oneâŸ©, ?_âŸ©
+    · rw [h]
+    · exact (HH_lt _ (cos_bound r s hr') h).le
+  · refine ⟨0, ⟨le_rfl, zero_le_one⟩, ?_⟩
     show HH (0 * Real.cos (2 * Real.pi * 0)) < HH (r * Real.cos (2 * Real.pi * 0))
     simp only [mul_zero, Real.cos_zero, mul_one]
     exact HH_lt r hr' r0.ne'
 
 theorem putnam_2024_a5
-    (IsIntersecting : â„ â†’ EuclideanSpace â„ (Fin 2) â†’ EuclideanSpace â„ (Fin 2) â†’ Prop)
-    (IsIntersecting_def : âˆ€ r P Q,
-      IsIntersecting r P Q â†” (line[â„,P,Q] : Set (EuclideanSpace â„ (Fin 2)))
-      âˆ© Metric.sphere ((WithLp.equiv _ _).symm ![r, 0]) 1 â‰  âˆ…)
-    (ProbIntersect : â„ â†’ â„â‰¥0âˆ)
-    (ProbIntersect_def : âˆ€ r,
-      ProbIntersect r = volume {(s, t) : â„ Ã— â„ | s âˆˆ Set.Icc 0 1 âˆ§ t âˆˆ Set.Icc 0 1 âˆ§
+    (IsIntersecting : ℝ → EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) → Prop)
+    (IsIntersecting_def : ∀ r P Q,
+      IsIntersecting r P Q ↔ (line[ℝ,P,Q] : Set (EuclideanSpace ℝ (Fin 2)))
+      ∩ Metric.sphere ((WithLp.equiv _ _).symm ![r, 0]) 1 ≠ ∅)
+    (ProbIntersect : ℝ → ℝ≥0∞)
+    (ProbIntersect_def : ∀ r,
+      ProbIntersect r = volume {(s, t) : ℝ × ℝ | s ∈ Set.Icc 0 1 ∧ t ∈ Set.Icc 0 1 ∧
         IsIntersecting r
           ((WithLp.equiv _ _).symm ![9 * Real.cos (2 * Real.pi * s), 9 * Real.sin (2 * Real.pi * s)])
           ((WithLp.equiv _ _).symm ![9 * Real.cos (2 * Real.pi * t), 9 * Real.sin (2 * Real.pi * t)]) }) :
-    {r | r âˆˆ Set.Icc 0 8 âˆ§ ProbIntersect r = â¨… x âˆˆ Set.Icc 0 8, ProbIntersect x} =
+    {r | r ∈ Set.Icc 0 8 ∧ ProbIntersect r = ⨅ x ∈ Set.Icc 0 8, ProbIntersect x} =
       putnam_2024_a5_solution := by
-  have hP : âˆ€ r, ProbIntersect r = volume (T r) := by
+  have hP : ∀ r, ProbIntersect r = volume (T r) := by
     intro r
-    rw [ProbIntersect_def, â† vol_geom_eq r]
+    rw [ProbIntersect_def, ← vol_geom_eq r]
     congr 1
-    ext âŸ¨s, tâŸ©
+    ext ⟨s, t⟩
     simp only [Set.mem_setOf_eq, IsIntersecting_def, circPt, ctr]
-  have hlt : âˆ€ r âˆˆ Set.Ioc (0 : â„) 8, ProbIntersect 0 < ProbIntersect r := by
+  have hlt : ∀ r ∈ Set.Ioc (0 : ℝ) 8, ProbIntersect 0 < ProbIntersect r := by
     intro r hr
     rw [hP, hP]
     exact vol_T_strict r hr
-  have hmin : ProbIntersect 0 = â¨… x âˆˆ Set.Icc (0 : â„) 8, ProbIntersect x := by
+  have hmin : ProbIntersect 0 = ⨅ x ∈ Set.Icc (0 : ℝ) 8, ProbIntersect x := by
     apply le_antisymm
-    Â· refine le_iInfâ‚‚ fun x hx => ?_
+    · refine le_iInf₂ fun x hx => ?_
       rcases eq_or_lt_of_le hx.1 with h | h
-      Â· rw [â† h]
-      Â· exact (hlt x âŸ¨h, hx.2âŸ©).le
-    Â· exact iInfâ‚‚_le 0 âŸ¨le_rfl, by norm_numâŸ©
+      · rw [← h]
+      · exact (hlt x ⟨h, hx.2⟩).le
+    · exact iInf₂_le 0 ⟨le_rfl, by norm_num⟩
   ext r
   simp only [Set.mem_setOf_eq, putnam_2024_a5_solution, Set.mem_singleton_iff]
   constructor
-  Â· rintro âŸ¨hr, hEqâŸ©
+  · rintro ⟨hr, hEq⟩
     by_contra hne
     have h0 : 0 < r := lt_of_le_of_ne hr.1 (Ne.symm hne)
-    have := hlt r âŸ¨h0, hr.2âŸ©
-    rw [hEq, â† hmin] at this
+    have := hlt r ⟨h0, hr.2⟩
+    rw [hEq, ← hmin] at this
     exact lt_irrefl _ this
-  Â· rintro rfl
-    exact âŸ¨âŸ¨le_rfl, by norm_numâŸ©, hminâŸ©
+  · rintro rfl
+    exact ⟨⟨le_rfl, by norm_num⟩, hmin⟩
 
 #print axioms putnam_2024_a5
