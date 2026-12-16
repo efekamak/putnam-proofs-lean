@@ -1,0 +1,12 @@
+name = "putnam_proofs_lean"
+version = "0.1.0"
+defaultTargets = ["PutnamProofs"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "0c200c9b54fe785fbaeea52be8f47c60245788bc"
+
+[[lean_lib]]
+name = "PutnamProofs"
+globs = ["PutnamProofs.+"]

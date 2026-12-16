@@ -1,0 +1,30 @@
+name: Lean build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+      - name: No sorry, native_decide or new axioms
+        run: |
+          if grep -rnE '\bsorry\b|native_decide|^\s*axiom\b' PutnamProofs/; then echo "forbidden token found"; exit 1; fi
+      - name: Only standard axioms
+        run: |
+          bad=0
+          for f in PutnamProofs/*.lean; do
+            out=$(lake env lean "$f" 2>&1)
+            ax=$(printf '%s\n' "$out" | tr -d '\n' | grep -oE "depends on axioms: \[[^]]*\]" || true)
+            if [ -z "$ax" ]; then
+              if printf '%s' "$out" | grep -q "does not depend on any axioms"; then echo "$f: ok (no axioms)"; continue; fi
+              echo "$f: no axiom report"; bad=1; continue
+            fi
+            rest=$(printf '%s' "$ax" | sed -E 's/.*\[(.*)\]/\1/' | tr ',' '\n' | tr -d ' ' | grep -vE '^(propext|Classical\.choice|Quot\.sound)$' || true)
+            if [ -n "$rest" ]; then echo "$f: extra axioms: $rest"; bad=1; else echo "$f: ok"; fi
+          done
+          exit $bad
